@@ -296,33 +296,37 @@
     const activityAvatars = document.querySelectorAll('[data-testid="owner-avatar"]');
     const buttons = [];
 
+    // Loop through all avatars found in the feed
     for (const avatar of activityAvatars) {
-
-      // Extract athlete ID from avatar href
+      // Extract the numeric athlete ID from the avatar's link (href)
       const athleteIdMatch = avatar?.href?.match(/\/athletes\/(\d+)(?:\/|[?#]|$)/);
 
-      // Activity card is not your own
+      // Check that the ID is valid and does not belong to your own profile
       if (athleteIdMatch && viewingAthleteId && athleteIdMatch[1] !== viewingAthleteId) {
-
-        // Skip group activities (child entries) to avoid triggering kudos modal popup
+        
+        // Skip group sub-activities (child entries) to avoid triggering the kudos modal popup
         if (avatar.closest('[class*="--child-entry"]')) {
           continue;
         }
 
+        // Traverse up the DOM to get the main activity card container
         const activityCard = avatar.closest('[data-testid="web-feed-entry"]');
         
+        // If no parent card is found, skip to the next item
         if (!activityCard) continue;
 
-        // Ignorer les publications de club (posts)
+        // Skip club posts to only target actual athletic activities
         if (activityCard.querySelector('[class*="clubMemberPostHeaderLinks"]')) {
           continue;
         }
 
+        // Search for the action button (e.g., Kudos button) inside the activity card
         const button = activityCard.querySelector(els);
+        
+        // If the button exists, add it to the list of buttons to process
         if (button) {
           buttons.push(button);
         }
-
       }
     }
 
