@@ -297,9 +297,13 @@
     const buttons = [];
 
     for (const avatar of activityAvatars) {
+
+      // extract athlete ID from avatar href
+      const athleteIdMatch = avatar?.href?.match(/\/athletes\/(\d+)(?:\/|[?#]|\$)/);
+
       // activity card is not your own
-      if (avatar && avatar.href && viewingAthleteId &&
-          avatar.href.match(/\/athletes\/(\d+)(?:\/|[?#]|$)/)?.[1] !== viewingAthleteId) {
+      if (athleteIdMatch && viewingAthleteId &&
+          athleteIdMatch[1] !== viewingAthleteId) {
         // Skip group activities (child entries) to avoid triggering kudos modal popup
         if (avatar.closest('[class*="--child-entry"]')) {
           continue;
