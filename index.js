@@ -298,22 +298,31 @@
 
     for (const avatar of activityAvatars) {
 
-      // extract athlete ID from avatar href
-      const athleteIdMatch = avatar?.href?.match(/\/athletes\/(\d+)(?:\/|[?#]|\$)/);
+      // Extract athlete ID from avatar href
+      const athleteIdMatch = avatar?.href?.match(/\/athletes\/(\d+)(?:\/|[?#]|$)/);
 
-      // activity card is not your own
-      if (athleteIdMatch && viewingAthleteId &&
-          athleteIdMatch[1] !== viewingAthleteId) {
+      // Activity card is not your own
+      if (athleteIdMatch && viewingAthleteId && athleteIdMatch[1] !== viewingAthleteId) {
+
         // Skip group activities (child entries) to avoid triggering kudos modal popup
         if (avatar.closest('[class*="--child-entry"]')) {
           continue;
         }
 
         const activityCard = avatar.closest('[data-testid="web-feed-entry"]');
+        
+        if (!activityCard) continue;
 
-        if (activityCard && activityCard.querySelector(els)) {
-          buttons.push(activityCard.querySelector(els));
+        // Ignorer les publications de club (posts)
+        if (activityCard.querySelector('[class*="clubMemberPostHeaderLinks"]')) {
+          continue;
         }
+
+        const button = activityCard.querySelector(els);
+        if (button) {
+          buttons.push(button);
+        }
+
       }
     }
 
