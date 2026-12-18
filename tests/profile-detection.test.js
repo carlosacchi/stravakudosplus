@@ -10,13 +10,16 @@ const setup = (script = source) => {
   let currentProfile = null;
   let legacyProfile = null;
   let refresh;
-  const avatar = (id, { group = false, filled = false } = {}) => ({
-    href: `https://www.strava.com/athletes/${id}`,
+  const avatar = (id, { group = false, filled = false, club = false, clubPost = false } = {}) => ({
+    href: `https://www.strava.com/${club ? 'clubs' : 'athletes'}/${id}`,
     closest(selector) {
       if (selector === '[class*="--child-entry"]') {
         return group ? {} : null;
       }
-      return { querySelector: () => filled ? null : {} };
+      return {
+        querySelector: cardSelector => cardSelector.includes('data-testid="club-avatar"') ?
+          (clubPost ? {} : null) : (filled ? null : {})
+      };
     }
   });
   const avatars = [
@@ -72,6 +75,10 @@ const setup = (script = source) => {
     count: elements.get('stravaKudosCount'),
     clearActivities() {
       avatars.length = 0;
+      refresh();
+    },
+    addActivity(id, options) {
+      avatars.push(id === null ? {} : avatar(id, options));
       refresh();
     },
     setProfile(id, legacy = false) {
@@ -131,6 +138,25 @@ for (const [name, script] of [
     assert.equal(page.count.innerHTML, 0);
     assert.equal(page.panel.classList.contains('hidden'), true);
     assert.equal(page.button.classList.contains('hidden'), true);
+  });
+
+  test(`${name}: club avatars and links without athlete ID are not Kudos targets`, () => {
+    const page = setup(script);
+    page.setProfile('123');
+    assert.equal(page.count.innerHTML, 2);
+    page.addActivity('231407', { club: true });
+    assert.equal(page.count.innerHTML, 2);
+    page.addActivity(null);
+    assert.equal(page.count.innerHTML, 2);
+  });
+
+  test(`${name}: club posts are skipped, other athletes' activities are kept`, () => {
+    const page = setup(script);
+    page.setProfile('123');
+    page.addActivity('555', { clubPost: true });
+    assert.equal(page.count.innerHTML, 2);
+    page.addActivity('777');
+    assert.equal(page.count.innerHTML, 3);
   });
 
   test(`${name}: review is a separate, safe native link and does not start Kudos`, () => {
