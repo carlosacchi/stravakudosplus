@@ -11,7 +11,8 @@
     , btn
     , panel
     , viewingAthleteId
-    , els = '[data-testid=\'unfilled_kudos\']';
+    , els = '[data-testid=\'unfilled_kudos\']'
+    , CLUB_POST = '[data-testid="club-avatar"], [class*="clubMemberPostHeaderLinks"]'; // markers of a club post in the feed
 
   // Helper function to get a random number between min and max
   const getRandomInterval = (min, max) => {
@@ -297,9 +298,12 @@
     const buttons = [];
 
     for (const avatar of activityAvatars) {
+      // Only athlete avatars carry an athlete ID: club avatars (/clubs/:id) and other
+      // links do not match, and must not be treated as "another athlete" (#1)
+      const avatarAthleteId = avatar?.href?.match(/\/athletes\/(\d+)(?:\/|[?#]|$)/)?.[1];
+
       // activity card is not your own
-      if (avatar && avatar.href && viewingAthleteId &&
-          avatar.href.match(/\/athletes\/(\d+)(?:\/|[?#]|$)/)?.[1] !== viewingAthleteId) {
+      if (avatarAthleteId && viewingAthleteId && avatarAthleteId !== viewingAthleteId) {
         // Skip group activities (child entries) to avoid triggering kudos modal popup
         if (avatar.closest('[class*="--child-entry"]')) {
           continue;
@@ -307,8 +311,15 @@
 
         const activityCard = avatar.closest('[data-testid="web-feed-entry"]');
 
-        if (activityCard && activityCard.querySelector(els)) {
-          buttons.push(activityCard.querySelector(els));
+        // Skip club posts: their author is an athlete, but they are not activities
+        if (!activityCard || activityCard.querySelector(CLUB_POST)) {
+          continue;
+        }
+
+        const kudosBtn = activityCard.querySelector(els);
+
+        if (kudosBtn) {
+          buttons.push(kudosBtn);
         }
       }
     }
